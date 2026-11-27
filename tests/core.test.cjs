@@ -8,6 +8,60 @@ test("normalizeDOI handles DOI URLs and punctuation", () => {
   assert.equal(core.normalizeDOI("not a doi"), "");
 });
 
+test("PMID and title matching normalize common literature metadata variants", () => {
+  assert.equal(core.normalizePMID("PMID: 39995155"), "39995155");
+  assert.equal(
+    core.normalizeTitle("Anti-CGRP antibodies: a study."),
+    "anti cgrp antibodies a study"
+  );
+  assert.equal(
+    core.titleSimilarity(
+      "Peripherally acting anti-CGRP monoclonal antibodies attenuate cortical connectivity",
+      "Peripherally acting anti CGRP monoclonal antibodies attenuate cortical connectivity."
+    ),
+    1
+  );
+});
+
+test("strict title matching merges DOI and PMID only for an unambiguous publication", () => {
+  const title = "Peripherally acting anti-CGRP monoclonal antibodies attenuate cortical resting-state connectivity in migraine patients";
+  const candidates = [
+    ...core.crossrefIdentifierCandidates({ message: { items: [{
+      DOI: "10.1177/03331024241313377",
+      title: [title],
+      issued: { "date-parts": [[2025, 2]] }
+    }, {
+      DOI: "10.1016/j.nicl.2023.103531",
+      title: ["Peripherally acting anti-CGRP monoclonal antibodies alter cortical gray matter thickness in migraine patients"],
+      issued: { "date-parts": [[2023]] }
+    }] } }),
+    ...core.europePMCIdentifierCandidates({ resultList: { result: [{
+      doi: "10.1177/03331024241313377",
+      pmid: "39995155",
+      title: title + ".",
+      pubYear: "2025"
+    }] } })
+  ];
+  const match = core.selectIdentifierMatch(title, candidates, "2025");
+  assert.equal(match.doi, "10.1177/03331024241313377");
+  assert.equal(match.pmid, "39995155");
+  assert.equal(match.source, "Europe PMC");
+  assert.equal(core.selectIdentifierMatch(title, candidates, "2018"), null);
+});
+
+test("short or ambiguous titles are not accepted as identifier matches", () => {
+  assert.equal(core.selectIdentifierMatch("Editorial", [{
+    title: "Editorial",
+    doi: "10.1000/editorial",
+    year: 2025
+  }], 2025), null);
+  assert.equal(core.selectIdentifierMatch("Migraine brain imaging study", [{
+    title: "Migraine imaging study",
+    doi: "10.1000/near",
+    year: 2025
+  }], 2025), null);
+});
+
 test("Crossref records are mapped and cleaned", () => {
   const record = core.crossrefToRecord({
     DOI: "10.1000/Test",
@@ -43,6 +97,25 @@ test("DataCite records provide metadata and content URLs", () => {
   assert.equal(record.date, "2024");
   assert.equal(record.creators[0].fieldMode, 1);
   assert.equal(record.links[0].url, "https://example.org/file.pdf");
+});
+
+test("Europe PMC records provide PMID metadata and PDF links", () => {
+  const record = core.europePMCToRecord({
+    source: "MED",
+    id: "39995155",
+    doi: "10.1177/03331024241313377",
+    title: "Matched article.",
+    abstractText: "An abstract.",
+    pubYear: "2025",
+    journalTitle: "Cephalalgia",
+    authorList: { author: [{ firstName: "Ada", lastName: "Lovelace" }] },
+    fullTextUrlList: { fullTextUrl: [{ documentStyle: "pdf", url: "https://example.org/full.pdf" }] }
+  });
+  assert.equal(record.pmid, "39995155");
+  assert.equal(record.doi, "10.1177/03331024241313377");
+  assert.equal(record.url, "https://pubmed.ncbi.nlm.nih.gov/39995155/");
+  assert.equal(record.links[0].contentType, "application/pdf");
+  assert.equal(record.creators[0].lastName, "Lovelace");
 });
 
 test("OA resolvers are deduplicated", () => {

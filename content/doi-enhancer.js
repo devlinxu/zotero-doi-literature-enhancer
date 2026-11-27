@@ -60,7 +60,7 @@ DOIEnhancer = {
 
       const menuitem = doc.createXULElement("menuitem");
       menuitem.id = "doi-enhancer-item-menu";
-      menuitem.setAttribute("label", "依据 DOI 完善信息并查找 PDF");
+      menuitem.setAttribute("label", "匹配标识符、完善信息并查找 PDF");
       menuitem.addEventListener("command", run);
       itemMenu.appendChild(menuitem);
 
@@ -77,7 +77,7 @@ DOIEnhancer = {
       const menuitem = doc.createXULElement("menuitem");
       menuitem.id = "doi-enhancer-tools-menu";
       menuitem.classList.add("menu-type-library");
-      menuitem.setAttribute("label", "DOI 文献完善助手：处理选中文献");
+      menuitem.setAttribute("label", "DOI 文献完善助手：匹配并处理选中文献");
       menuitem.addEventListener("command", run);
       toolsMenu.appendChild(menuitem);
     }
@@ -163,9 +163,14 @@ DOIEnhancer = {
         this.autoRetryCounts.delete(id);
         continue;
       }
-      if (!this.getDOI(item)) {
+      const doi = this.getDOI(item);
+      const pmid = this.getPMID(item);
+      const title = this.safeGetField(item, "title");
+      const canLookupByTitle = this.pref("lookupIdentifiersByTitle") !== false &&
+        DOIEnhancerCore.normalizeTitle(title).length >= 12;
+      if (!doi && !pmid && !canLookupByTitle) {
         const retries = this.autoRetryCounts.get(id) || 0;
-        if (retries < 3) {
+        if (this.pref("lookupIdentifiersByTitle") !== false && retries < 3) {
           this.autoRetryCounts.set(id, retries + 1);
           this.autoQueue.add(id);
           needsRetry = true;
@@ -190,7 +195,8 @@ DOIEnhancer = {
       const progress = window ? new Zotero.ProgressWindow({ closeOnClick: true, window }) : null;
       progress?.changeHeadline("正在自动完善新导入文献");
       progress?.addDescription(
-        "检测到 " + items.length + " 条含 DOI 的新记录。点击提示窗可随时关闭，后台处理会继续。"
+        "检测到 " + items.length + " 条含 DOI、PMID 或可按标题匹配的新记录。" +
+        "点击提示窗可随时关闭，后台处理会继续。"
       );
       progress?.show();
 
@@ -295,14 +301,46 @@ DOIEnhancer = {
     return DOIEnhancerCore.normalizeDOI(fieldDOI || extraMatch?.[1] || "");
   },
 
-  async processItem(item, onStatus = () => {}, window = null) {
-    const doi = this.getDOI(item);
-    if (!doi) throw new Error("没有可识别的 DOI");
+  getPMID(item) {
+    const extra = this.safeGetField(item, "extra");
+    const match = String(extra || "").match(/^\s*PMID\s*:\s*(.+)$/im);
+    return DOIEnhancerCore.normalizePMID(match?.[1] || "");
+  },
 
-    onStatus("正在查询 " + doi + " 的元数据…");
-    const metadata = await this.fetchMetadata(doi);
+  async processItem(item, onStatus = () => {}, window = null) {
+    let doi = this.getDOI(item);
+    let pmid = this.getPMID(item);
     let metadataUpdated = false;
-    if (metadata) metadataUpdated = await this.applyMetadata(item, metadata, doi);
+    let matchedRecord = null;
+
+    if (!doi && this.pref("lookupIdentifiersByTitle") !== false) {
+      onStatus("条目没有 DOI，正在依据标题严格匹配 DOI 和 PMID…");
+      const match = await this.lookupIdentifiersByTitle(item);
+      if (match) {
+        metadataUpdated = await this.applyIdentifiers(item, match) || metadataUpdated;
+        doi = this.getDOI(item) || match.doi;
+        pmid = this.getPMID(item) || match.pmid;
+        matchedRecord = match.record || null;
+        onStatus("已匹配" + (doi ? " DOI " + doi : "") + (pmid ? "；PMID " + pmid : "") + "…");
+      }
+    }
+    if (!doi && !pmid) {
+      throw new Error("没有 DOI/PMID，且标题未匹配到足够可信的文献记录");
+    }
+
+    onStatus("正在查询 " + (doi || "PMID " + pmid) + " 的元数据…");
+    let metadata = doi ? await this.fetchMetadata(doi) : null;
+    if (!metadata && pmid) metadata = await this.fetchMetadataByPMID(pmid);
+    if (!metadata && matchedRecord) metadata = matchedRecord;
+    if (metadata?.doi || metadata?.pmid) {
+      metadataUpdated = await this.applyIdentifiers(item, {
+        doi: doi || metadata.doi,
+        pmid: pmid || metadata.pmid
+      }) || metadataUpdated;
+      doi = this.getDOI(item) || doi || metadata.doi;
+      pmid = this.getPMID(item) || pmid || metadata.pmid;
+    }
+    if (metadata) metadataUpdated = await this.applyMetadata(item, metadata) || metadataUpdated;
 
     if (this.pref("skipExistingPDF") && await this.hasExistingPDF(item)) {
       return {
@@ -313,7 +351,7 @@ DOIEnhancer = {
     }
 
     onStatus("正在跨来源查找可访问 PDF…");
-    const extraResolvers = await this.collectExternalResolvers(doi, metadata);
+    const extraResolvers = await this.collectExternalResolvers({ doi, pmid }, metadata);
     const nativeResolvers = Zotero.Attachments.getFileResolvers
       ? Zotero.Attachments.getFileResolvers(item, ["doi", "url", "oa", "custom"])
       : [];
@@ -345,7 +383,7 @@ DOIEnhancer = {
         try {
           result = await DOIChromeVerifier.acquire({
             url: challenge.response?.url || challenge.resolver.url,
-            doi,
+            doi: doi || "PMID-" + pmid,
             window,
             onStatus
           });
@@ -510,9 +548,53 @@ DOIEnhancer = {
     return null;
   },
 
-  async collectExternalResolvers(doi, metadata) {
+  async fetchMetadataByPMID(pmid) {
+    try {
+      const data = await this.getJSON(
+        "https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&resultType=core&pageSize=3&query=" +
+        encodeURIComponent("EXT_ID:" + pmid + " AND SRC:MED")
+      );
+      const result = (data?.resultList?.result || []).find(entry =>
+        DOIEnhancerCore.normalizePMID(entry.pmid || entry.id) === pmid
+      );
+      return result ? DOIEnhancerCore.europePMCToRecord(result) : null;
+    }
+    catch (error) {
+      this.log("Europe PMC PMID 元数据查询失败：" + error);
+      return null;
+    }
+  },
+
+  async lookupIdentifiersByTitle(item) {
+    const title = this.safeGetField(item, "title");
+    const normalizedTitle = DOIEnhancerCore.normalizeTitle(title);
+    if (!normalizedTitle || normalizedTitle.length < 12) return null;
+    const expectedYear = DOIEnhancerCore.extractYear(this.safeGetField(item, "date"));
+    const email = String(this.pref("email") || "").trim();
+    const candidates = [];
+    const crossrefURL = "https://api.crossref.org/works?query.bibliographic=" +
+      encodeURIComponent(title) + "&rows=5" + (email ? "&mailto=" + encodeURIComponent(email) : "");
+    const europePMCQuery = "TITLE:\"" + String(title).replace(/[\"\\]/g, " ") + "\"";
+    const europePMCURL =
+      "https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&resultType=core&pageSize=5&query=" +
+      encodeURIComponent(europePMCQuery);
+
+    await Promise.all([
+      this.getJSON(crossrefURL).then(data => {
+        candidates.push(...DOIEnhancerCore.crossrefIdentifierCandidates(data));
+      }).catch(error => this.log("Crossref 标题匹配失败：" + error)),
+      this.getJSON(europePMCURL).then(data => {
+        candidates.push(...DOIEnhancerCore.europePMCIdentifierCandidates(data));
+      }).catch(error => this.log("Europe PMC 标题匹配失败：" + error))
+    ]);
+    const match = DOIEnhancerCore.selectIdentifierMatch(title, candidates, expectedYear);
+    if (!match) this.log("标题匹配没有得到足够可信的 DOI/PMID：" + title);
+    return match;
+  },
+
+  async collectExternalResolvers({ doi, pmid }, metadata) {
     const resolvers = [];
-    const doiPath = this.encodeDOIPath(doi);
+    const doiPath = doi ? this.encodeDOIPath(doi) : "";
     for (const link of metadata?.links || []) {
       const isPDF = /pdf/i.test(link.contentType || "") || /\.pdf(?:$|[?#])/i.test(link.url || "");
       if (isPDF) {
@@ -524,7 +606,7 @@ DOIEnhancer = {
     }
 
     const email = String(this.pref("email") || "").trim();
-    if (this.pref("useOpenAlex")) {
+    if (doi && this.pref("useOpenAlex")) {
       try {
         const apiKey = String(this.pref("openAlexApiKey") || "").trim();
         const headers = apiKey ? { Authorization: "Bearer " + apiKey } : {};
@@ -539,7 +621,7 @@ DOIEnhancer = {
       }
     }
 
-    if (this.pref("useUnpaywall") && email) {
+    if (doi && this.pref("useUnpaywall") && email) {
       try {
         const data = await this.getJSON(
           "https://api.unpaywall.org/v2/" + doiPath + "?email=" + encodeURIComponent(email)
@@ -551,11 +633,12 @@ DOIEnhancer = {
       }
     }
 
-    if (this.pref("useEuropePMC")) {
+    if ((doi || pmid) && this.pref("useEuropePMC")) {
       try {
+        const query = pmid ? "EXT_ID:" + pmid + " AND SRC:MED" : "DOI:" + doi;
         const data = await this.getJSON(
           "https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&resultType=core&pageSize=5&query=" +
-          encodeURIComponent("DOI:" + doi)
+          encodeURIComponent(query)
         );
         resolvers.push(...DOIEnhancerCore.resolversFromEuropePMC(data));
       }
@@ -564,7 +647,7 @@ DOIEnhancer = {
       }
     }
 
-    if (this.pref("useDOAJ")) {
+    if (doi && this.pref("useDOAJ")) {
       resolvers.push({
         pageURL: "https://doaj.org/openurl?genre=article&doi=" + encodeURIComponent(doi),
         articleVersion: "publishedVersion",
@@ -572,11 +655,12 @@ DOIEnhancer = {
       });
     }
 
-    if (this.pref("useSemanticScholar")) {
+    if ((doi || pmid) && this.pref("useSemanticScholar")) {
       try {
+        const identifier = doi ? "DOI:" + doiPath : "PMID:" + pmid;
         const data = await this.getJSON(
           "https://api.semanticscholar.org/graph/v1/paper/" +
-          "DOI:" + doiPath + "?fields=url,openAccessPdf"
+          identifier + "?fields=url,openAccessPdf"
         );
         resolvers.push(...DOIEnhancerCore.resolversFromSemanticScholar(data));
       }
@@ -619,7 +703,42 @@ DOIEnhancer = {
     return true;
   },
 
-  async applyMetadata(item, record, doi) {
+  async applyIdentifiers(item, identifiers) {
+    const overwrite = Boolean(this.pref("overwrite"));
+    const doi = DOIEnhancerCore.normalizeDOI(identifiers?.doi);
+    const pmid = DOIEnhancerCore.normalizePMID(identifiers?.pmid);
+    let changed = false;
+    let extra = this.safeGetField(item, "extra");
+
+    if (doi) {
+      if (this.fieldIsValid(item, "DOI")) {
+        const current = this.safeGetField(item, "DOI");
+        if ((!current || overwrite) && DOIEnhancerCore.normalizeDOI(current) !== doi) {
+          item.setField("DOI", doi);
+          changed = true;
+        }
+      }
+      else {
+        const updated = DOIEnhancerCore.upsertExtraLine(extra, "DOI", doi, overwrite);
+        if (updated !== extra) {
+          extra = updated;
+          changed = true;
+        }
+      }
+    }
+    if (pmid) {
+      const updated = DOIEnhancerCore.upsertExtraLine(extra, "PMID", pmid, overwrite);
+      if (updated !== extra) {
+        extra = updated;
+        changed = true;
+      }
+    }
+    if (extra !== this.safeGetField(item, "extra")) item.setField("extra", extra);
+    if (changed) await this.saveItem(item);
+    return changed;
+  },
+
+  async applyMetadata(item, record) {
     const overwrite = Boolean(this.pref("overwrite"));
     let changed = false;
     const mapping = {
@@ -655,24 +774,6 @@ DOIEnhancer = {
       }
     }
 
-    if (this.fieldIsValid(item, "DOI")) {
-      const current = this.safeGetField(item, "DOI");
-      if (!current || overwrite) {
-        if (DOIEnhancerCore.normalizeDOI(current) !== doi) {
-          item.setField("DOI", doi);
-          changed = true;
-        }
-      }
-    }
-    else {
-      const extra = this.safeGetField(item, "extra");
-      const updated = DOIEnhancerCore.upsertExtraLine(extra, "DOI", doi, overwrite);
-      if (updated !== extra) {
-        item.setField("extra", updated);
-        changed = true;
-      }
-    }
-
     if (record.creators?.length && (!item.numCreators() || overwrite)) {
       const creators = record.creators.map(person => {
         let creatorType = person.creatorType || "author";
@@ -697,14 +798,16 @@ DOIEnhancer = {
       changed = true;
     }
 
-    if (changed) {
-      const majorVersion = parseInt(String(Zotero.version || "0").split(".")[0], 10);
-      const saveOptions = majorVersion >= 10
-        ? { undoAction: "undo-action-edit-metadata", undoActionArgs: { count: 1 } }
-        : undefined;
-      await item.saveTx(saveOptions);
-    }
+    if (changed) await this.saveItem(item);
     return changed;
+  },
+
+  async saveItem(item) {
+    const majorVersion = parseInt(String(Zotero.version || "0").split(".")[0], 10);
+    const saveOptions = majorVersion >= 10
+      ? { undoAction: "undo-action-edit-metadata", undoActionArgs: { count: 1 } }
+      : undefined;
+    await item.saveTx(saveOptions);
   },
 
   fieldIsValid(item, field) {

@@ -10,13 +10,13 @@ body:
     id: versions
     attributes:
       label: Zotero and plugin versions / Zotero 与插件版本
-      placeholder: Zotero 10.0.8; plugin 0.5.1
+      placeholder: Zotero 10.0.8; plugin 0.6.0
     validations:
       required: true
   - type: input
-    id: doi
+    id: identifiers
     attributes:
-      label: DOI (if applicable / 如适用)
+      label: DOI, PMID, or title (if applicable / 如适用)
   - type: textarea
     id: steps
     attributes:

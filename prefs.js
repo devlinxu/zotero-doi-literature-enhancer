@@ -1,6 +1,7 @@
 pref("extensions.doi-literature-enhancer.email", "");
 pref("extensions.doi-literature-enhancer.overwrite", false);
 pref("extensions.doi-literature-enhancer.autoProcessNewItems", true);
+pref("extensions.doi-literature-enhancer.lookupIdentifiersByTitle", true);
 pref("extensions.doi-literature-enhancer.skipExistingPDF", true);
 pref("extensions.doi-literature-enhancer.manualCloudflare", true);
 pref("extensions.doi-literature-enhancer.useOpenAlex", true);

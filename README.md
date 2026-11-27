@@ -5,17 +5,18 @@
 [![Release](https://img.shields.io/github/v/release/devlinxu/zotero-doi-literature-enhancer?style=flat-square)](https://github.com/devlinxu/zotero-doi-literature-enhancer/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 
-**DOI Literature Enhancer** is a local Zotero plugin that enriches incomplete bibliographic records from a DOI, searches multiple legitimate full-text sources, and saves an accessible PDF as a managed Zotero attachment.
+**DOI Literature Enhancer** is a local Zotero plugin that recovers DOI/PMID identifiers from a title when needed, enriches incomplete bibliographic records, searches multiple legitimate full-text sources, and saves an accessible PDF as a managed Zotero attachment.
 
 [简体中文](README.zh-CN.md) · [Important notices](NOTICE.md) · [Latest release](https://github.com/devlinxu/zotero-doi-literature-enhancer/releases/latest)
 
 ## Highlights
 
 - Completes metadata through Crossref with DataCite fallback: title, abstract, authors, journal, date, volume, issue, pages, identifiers, publisher, language, and URL.
+- For records without a DOI, searches Crossref and Europe PMC by title, then accepts a DOI/PMID only after strict title-similarity and publication-year validation.
 - Preserves existing non-empty fields by default; overwriting is opt-in.
 - Searches Zotero's built-in resolver, publisher pages, OpenAlex, Unpaywall, Europe PMC/PubMed Central, DOAJ, and Semantic Scholar.
 - Downloads, validates, and attaches real PDF files to the parent item; existing local PDFs are skipped by default.
-- Automatically processes newly imported DOI records, including batched imports.
+- Automatically processes newly imported records containing a DOI, PMID, or usable title, including batched imports.
 - Keeps the manual workflow available from both the item context menu and the Tools menu.
 - When a legitimate PDF is protected by Cloudflare or another interactive check, opens an isolated real Chrome/Edge window so the user can complete the verification manually; the PDF is captured only after it actually loads.
 - Progress windows can be closed while background batch processing continues.
@@ -31,20 +32,22 @@ The current release supports Zotero 7, 8, 9, and 10.
 
 ## Usage
 
-Newly imported regular items containing a DOI are processed automatically by default.
+Newly imported regular items containing a DOI, PMID, or usable title are processed automatically by default.
 
 For manual processing, select one or more regular items and use either:
 
-- **Right-click → Enrich metadata and find PDF by DOI**; or
-- **Tools → DOI Literature Enhancer: Process selected items**.
+- **Right-click → Match identifiers, enrich metadata, and find PDF**; or
+- **Tools → DOI Literature Enhancer: Match and process selected items**.
 
-Open **Settings → DOI Literature Enhancer** to control automatic processing, metadata overwrite behavior, full-text sources, existing-PDF handling, interactive browser verification, contact email, and an optional OpenAlex API key.
+Open **Settings → DOI Literature Enhancer** to control automatic processing, title-based DOI/PMID lookup, metadata overwrite behavior, full-text sources, existing-PDF handling, interactive browser verification, contact email, and an optional OpenAlex API key.
 
 ## Retrieval pipeline
 
 | Purpose | Sources |
 | --- | --- |
+| DOI/PMID recovery from title | Crossref, Europe PMC |
 | DOI metadata | Crossref, DataCite |
+| PMID-only metadata | Europe PMC |
 | Open and accessible full text | Zotero resolver, publisher landing pages, OpenAlex, Unpaywall, Europe PMC/PMC, DOAJ, Semantic Scholar |
 | Interactive verification | Google Chrome or Microsoft Edge, using an isolated local profile |
 
@@ -73,7 +76,7 @@ Read [NOTICE.md](NOTICE.md) for the complete bilingual privacy, access, and oper
 
 ## Privacy
 
-- The DOI is sent only to enabled metadata and full-text services.
+- DOI/PMID values are sent only to the relevant metadata and full-text services. When title lookup is enabled for an identifier-less record, its title and available publication year are sent to Crossref and Europe PMC for matching.
 - The optional email address is sent to Crossref/OpenAlex/Unpaywall as required or recommended by those services; it is not written into the Zotero item.
 - The optional OpenAlex key and email are stored in Zotero's local preferences, not in an operating-system keychain.
 - PDFs are stored in Zotero's managed attachment directory and follow your Zotero sync configuration.
@@ -92,7 +95,7 @@ The built package is written to `dist/doi-literature-enhancer-<version>.xpi`. Th
 
 ## Contributing and support
 
-Bug reports and reproducible resolver failures are welcome in [GitHub Issues](https://github.com/devlinxu/zotero-doi-literature-enhancer/issues). Please include the Zotero version, plugin version, DOI, source attempted, and a sanitized error message. Never post API keys, email addresses, cookies, or subscription credentials.
+Bug reports and reproducible resolver failures are welcome in [GitHub Issues](https://github.com/devlinxu/zotero-doi-literature-enhancer/issues). Please include the Zotero version, plugin version, DOI/PMID or title, source attempted, and a sanitized error message. Never post API keys, email addresses, cookies, or subscription credentials.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before submitting code.
 

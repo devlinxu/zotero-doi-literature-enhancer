@@ -8,23 +8,49 @@
 
   <groupbox>
     <label><html:h2>元数据</html:h2></label>
-    <checkbox id="doi-enhancer-auto-process" label="新导入含 DOI 的文献记录后自动完善信息并查找 PDF"/>
-    <checkbox id="doi-enhancer-overwrite" label="覆盖已有非空字段（谨慎使用）"/>
+    <checkbox id="doi-enhancer-auto-process"
+              preference="extensions.doi-literature-enhancer.autoProcessNewItems"
+              label="新导入含 DOI 的文献记录后自动完善信息并查找 PDF"/>
+    <checkbox id="doi-enhancer-overwrite"
+              preference="extensions.doi-literature-enhancer.overwrite"
+              label="覆盖已有非空字段（谨慎使用）"/>
+    <checkbox id="doi-enhancer-title-lookup"
+              preference="extensions.doi-literature-enhancer.lookupIdentifiersByTitle"
+              label="条目无 DOI 时依据标题严格匹配 DOI 和 PMID"/>
+    <description>标题匹配会综合标题相似度与年份，只在结果足够明确时写回标识符。</description>
   </groupbox>
 
   <groupbox>
     <label><html:h2>全文查找</html:h2></label>
-    <checkbox id="doi-enhancer-skip-existing" label="已有本地 PDF 时跳过全文查找"/>
-    <checkbox id="doi-enhancer-manual-cloudflare" label="检测到 Cloudflare、reCAPTCHA 等网站验证时打开真实 Chrome"/>
-    <checkbox id="doi-enhancer-openalex" label="使用 OpenAlex"/>
+    <checkbox id="doi-enhancer-skip-existing"
+              preference="extensions.doi-literature-enhancer.skipExistingPDF"
+              label="已有本地 PDF 时跳过全文查找"/>
+    <checkbox id="doi-enhancer-manual-cloudflare"
+              preference="extensions.doi-literature-enhancer.manualCloudflare"
+              label="检测到 Cloudflare、reCAPTCHA 等网站验证时打开真实 Chrome"/>
+    <checkbox id="doi-enhancer-openalex"
+              preference="extensions.doi-literature-enhancer.useOpenAlex"
+              label="使用 OpenAlex"/>
     <html:label for="doi-enhancer-openalex-key">OpenAlex API key（可选；批量使用时建议配置）：</html:label>
-    <html:input id="doi-enhancer-openalex-key" type="password" placeholder="OpenAlex API key" style="max-width: 32em;"/>
-    <checkbox id="doi-enhancer-unpaywall" label="使用 Unpaywall（需要下方邮箱）"/>
-    <checkbox id="doi-enhancer-europepmc" label="使用 Europe PMC"/>
-    <checkbox id="doi-enhancer-semanticscholar" label="使用 Semantic Scholar 开放全文索引"/>
-    <checkbox id="doi-enhancer-doaj" label="使用 DOAJ 开放期刊目录"/>
+    <html:input id="doi-enhancer-openalex-key"
+                preference="extensions.doi-literature-enhancer.openAlexApiKey"
+                type="password" placeholder="OpenAlex API key" style="max-width: 32em;"/>
+    <checkbox id="doi-enhancer-unpaywall"
+              preference="extensions.doi-literature-enhancer.useUnpaywall"
+              label="使用 Unpaywall（需要下方邮箱）"/>
+    <checkbox id="doi-enhancer-europepmc"
+              preference="extensions.doi-literature-enhancer.useEuropePMC"
+              label="使用 Europe PMC"/>
+    <checkbox id="doi-enhancer-semanticscholar"
+              preference="extensions.doi-literature-enhancer.useSemanticScholar"
+              label="使用 Semantic Scholar 开放全文索引"/>
+    <checkbox id="doi-enhancer-doaj"
+              preference="extensions.doi-literature-enhancer.useDOAJ"
+              label="使用 DOAJ 开放期刊目录"/>
     <html:label for="doi-enhancer-email">联系邮箱（Crossref 礼貌请求及 Unpaywall API 要求）：</html:label>
-    <html:input id="doi-enhancer-email" type="email" placeholder="name@example.com" style="max-width: 32em;"/>
+    <html:input id="doi-enhancer-email"
+                preference="extensions.doi-literature-enhancer.email"
+                type="email" placeholder="name@example.com" style="max-width: 32em;"/>
     <description>人工验证只在常规下载失败且明确检测到验证页面时触发；Chrome 收到 PDF 后会直接取回并保存。密钥通过请求头发送；邮箱只随相关 API 请求发送，不会写入文献记录。</description>
   </groupbox>
 </vbox>

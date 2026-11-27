@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "DOI 文献完善助手",
-  "version": "0.5.1",
-  "description": "依据 DOI 补全文献元数据、查找 PDF，并支持真实 Chrome 完成人工验证后自动保存。",
+  "version": "0.6.0",
+  "description": "依据 DOI、PMID 或标题匹配补全文献元数据、查找 PDF，并支持人工验证后自动保存。",
   "author": "DevlinXU",
   "homepage_url": "https://github.com/devlinxu/zotero-doi-literature-enhancer",
   "icons": {

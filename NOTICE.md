@@ -12,7 +12,7 @@ Metadata and full-text candidates are supplied by independent third parties. Rec
 
 ### Privacy and credentials
 
-Depending on enabled settings, a DOI may be sent to Crossref, DataCite, OpenAlex, Unpaywall, Europe PMC, DOAJ, Semantic Scholar, Zotero resolvers, and publisher websites. The optional contact email may be sent to Crossref, OpenAlex, and Unpaywall. The optional OpenAlex API key is sent in an HTTP request header. These values are stored in local Zotero preferences rather than an operating-system secret vault. Do not configure sensitive credentials in a shared Zotero profile.
+Depending on enabled settings, a DOI or PMID may be sent to Crossref, DataCite, OpenAlex, Unpaywall, Europe PMC, DOAJ, Semantic Scholar, Zotero resolvers, and publisher websites. For records without an identifier, the title and available publication year may be sent to Crossref and Europe PMC for strict matching. The optional contact email may be sent to Crossref, OpenAlex, and Unpaywall. The optional OpenAlex API key is sent in an HTTP request header. These values are stored in local Zotero preferences rather than an operating-system secret vault. Do not configure sensitive credentials in a shared Zotero profile.
 
 Interactive verification uses a dedicated local Chrome/Edge profile and a DevTools endpoint bound to `127.0.0.1`. The plugin observes network responses in that isolated session only to identify and save a loaded PDF. It does not upload cookie contents. Closing the verification tab cancels that attempt.
 
@@ -32,7 +32,7 @@ DOI 文献完善助手只会自动查询元数据服务、开放获取索引、�
 
 ### 隐私与凭据
 
-根据启用的设置，DOI 可能会发送给 Crossref、DataCite、OpenAlex、Unpaywall、Europe PMC、DOAJ、Semantic Scholar、Zotero 解析器和出版商网站。可选联系邮箱可能发送给 Crossref、OpenAlex 和 Unpaywall；可选 OpenAlex API key 通过 HTTP 请求头发送。这些值保存在 Zotero 本地偏好设置中，并非操作系统密钥库。请勿在共享 Zotero 配置中填写敏感凭据。
+根据启用的设置，DOI 或 PMID 可能会发送给 Crossref、DataCite、OpenAlex、Unpaywall、Europe PMC、DOAJ、Semantic Scholar、Zotero 解析器和出版商网站。对于没有标识符的记录，标题和可用的发表年份可能会发送给 Crossref 与 Europe PMC 进行严格匹配。可选联系邮箱可能发送给 Crossref、OpenAlex 和 Unpaywall；可选 OpenAlex API key 通过 HTTP 请求头发送。这些值保存在 Zotero 本地偏好设置中，并非操作系统密钥库。请勿在共享 Zotero 配置中填写敏感凭据。
 
 人工验证使用独立的本地 Chrome/Edge 配置，DevTools 端点仅绑定 `127.0.0.1`。插件只在该隔离会话中观察网络响应，以识别并保存已经加载的 PDF，不会上传 Cookie 内容。关闭验证标签页即可取消本次尝试。
 
