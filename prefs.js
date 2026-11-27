@@ -1,0 +1,11 @@
+pref("extensions.doi-literature-enhancer.email", "");
+pref("extensions.doi-literature-enhancer.overwrite", false);
+pref("extensions.doi-literature-enhancer.autoProcessNewItems", true);
+pref("extensions.doi-literature-enhancer.skipExistingPDF", true);
+pref("extensions.doi-literature-enhancer.manualCloudflare", true);
+pref("extensions.doi-literature-enhancer.useOpenAlex", true);
+pref("extensions.doi-literature-enhancer.openAlexApiKey", "");
+pref("extensions.doi-literature-enhancer.useUnpaywall", true);
+pref("extensions.doi-literature-enhancer.useEuropePMC", true);
+pref("extensions.doi-literature-enhancer.useSemanticScholar", true);
+pref("extensions.doi-literature-enhancer.useDOAJ", true);

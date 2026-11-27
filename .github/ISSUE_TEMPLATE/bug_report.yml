@@ -1,0 +1,37 @@
+name: Bug report / 问题报告
+description: Report a reproducible plugin problem / 提交可复现的插件问题
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please remove all API keys, emails, cookies, and subscription data before submitting. / 请先删除 API key、邮箱、Cookie 和订阅信息。
+  - type: input
+    id: versions
+    attributes:
+      label: Zotero and plugin versions / Zotero 与插件版本
+      placeholder: Zotero 10.0.8; plugin 0.5.1
+    validations:
+      required: true
+  - type: input
+    id: doi
+    attributes:
+      label: DOI (if applicable / 如适用)
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps / 复现步骤
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result / 预期与实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs / 脱敏日志
+      render: text
+

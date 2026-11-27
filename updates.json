@@ -1,0 +1,19 @@
+{
+  "addons": {
+    "doi-literature-enhancer@local.codex": {
+      "updates": [
+        {
+          "version": "0.5.1",
+          "update_link": "https://github.com/devlinxu/zotero-doi-literature-enhancer/releases/download/v0.5.1/doi-literature-enhancer-0.5.1.xpi",
+          "applications": {
+            "zotero": {
+              "strict_min_version": "7.0",
+              "strict_max_version": "10.0.*"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
+

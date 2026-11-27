@@ -1,0 +1,21 @@
+{
+  "manifest_version": 2,
+  "name": "DOI 文献完善助手",
+  "version": "0.5.1",
+  "description": "依据 DOI 补全文献元数据、查找 PDF，并支持真实 Chrome 完成人工验证后自动保存。",
+  "author": "DevlinXU",
+  "homepage_url": "https://github.com/devlinxu/zotero-doi-literature-enhancer",
+  "icons": {
+    "48": "icon48.png",
+    "96": "icon96.png",
+    "256": "icon256.png"
+  },
+  "applications": {
+    "zotero": {
+      "id": "doi-literature-enhancer@local.codex",
+      "update_url": "https://raw.githubusercontent.com/devlinxu/zotero-doi-literature-enhancer/main/updates.json",
+      "strict_min_version": "7.0",
+      "strict_max_version": "10.0.*"
+    }
+  }
+}
